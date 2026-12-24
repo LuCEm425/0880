@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
-  <!-- 0880 single-file build · 2026-12-24T16:52:42.822Z -->
+  <!-- 0880 single-file build · 2026-12-24T17:26:11.778Z -->
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#08090d">
@@ -3427,6 +3427,26 @@ html[data-theme="light"] .param-list {
   color: var(--muted);
 }
 
+html[data-theme="light"] .secret-wrap .mini-btn,
+html[data-theme="light"] .secret-wrap .mini-btn:hover {
+  border-color: transparent;
+  background: transparent;
+  color: var(--muted);
+}
+
+html[data-theme="light"] .lightbox-close,
+html[data-theme="light"] .lightbox-close:hover {
+  border-color: rgba(255, 255, 255, 0.16);
+  background: rgba(5, 6, 10, 0.58);
+  color: #eee;
+}
+
+html[data-theme="light"] .action-btn.primary {
+  border-color: transparent;
+  background: linear-gradient(115deg, #ff9ac5, #ff4f96 60%, #b8a1ff);
+  color: #2a0f1c;
+}
+
 html[data-theme="light"] .action-btn.danger {
   color: var(--danger);
   border-color: rgba(195, 58, 80, 0.18);
@@ -4417,6 +4437,7 @@ function bindEvents() {
   el.artistDialog.addEventListener('click', (event) => {
     if (event.target === el.artistDialog) closeArtistDialog();
   });
+  el.artistDialog.addEventListener('close', syncBodyLock);
 
   el.presetManageBtn.addEventListener('click', openPresetDialog);
   el.presetClose.addEventListener('click', closePresetDialog);
@@ -4429,6 +4450,7 @@ function bindEvents() {
   el.presetDialog.addEventListener('click', (event) => {
     if (event.target === el.presetDialog) closePresetDialog();
   });
+  el.presetDialog.addEventListener('close', syncBodyLock);
 
   el.model.addEventListener('change', () => {
     const custom = el.model.value === '__custom__';
@@ -4709,6 +4731,7 @@ function openSettings(focusEndpoint = false) {
 
 function closeSettings() {
   if (el.settingsDialog.open) el.settingsDialog.close();
+  syncBodyLock();
 }
 
 function fillSettingsForm() {
@@ -4984,6 +5007,7 @@ function openPresetDialog() {
 
 function closePresetDialog() {
   if (el.presetDialog.open) el.presetDialog.close();
+  syncBodyLock();
 }
 
 function renderPresetList(selectedId = state.presetEditingId) {
@@ -5195,6 +5219,7 @@ function openArtistDialog() {
 
 function closeArtistDialog() {
   if (el.artistDialog.open) el.artistDialog.close();
+  syncBodyLock();
 }
 
 function renderArtistList(selectedId = state.artistEditingId) {
@@ -6764,7 +6789,7 @@ function shortModel(model) {
   if (value.includes('3-furry')) return 'NAI V3F';
   if (value.includes('3')) return 'NAI V3';
   if (value.length > 16) return value.slice(0, 16) + '…';
-  return value || 'NAI';
+  return value || 'WebUI';
 }
 
 /* ---------- lightbox ---------- */
@@ -6783,6 +6808,7 @@ function closeLightbox() {
   if (el.lightbox.open) el.lightbox.close();
   state.lightboxIndex = -1;
   el.lightboxImage.removeAttribute('src');
+  syncBodyLock();
 }
 
 function stepLightbox(direction) {
