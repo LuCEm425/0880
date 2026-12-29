@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
-  <!-- 0880 single-file build · 2026-12-29T14:25:16.454Z -->
+  <!-- 0880 single-file build · 2026-12-29T15:09:41.165Z -->
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#08090d">
@@ -20,6 +20,16 @@
         document.documentElement.dataset.theme = theme;
       } catch (error) {}
     })();
+  </script>
+  <script type="importmap">
+    {
+      "imports": {
+        "onnxruntime-web": "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/ort.min.mjs",
+        "onnxruntime-web/webgpu": "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/ort.webgpu.bundle.min.mjs",
+        "@xenova/transformers": "https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2/+esm",
+        "@huggingface/transformers": "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/+esm"
+      }
+    }
   </script>
   <style>/* =========================================================
    0880 — mobile-first image studio
@@ -3473,6 +3483,299 @@ html[data-theme="light"] .toast.is-error {
 html[data-theme="light"] .clipboard-helper {
   color: var(--text);
 }
+
+.swap-link {
+  display: inline-block;
+  margin-top: 5px;
+  color: var(--cyan);
+  font-size: 10px;
+}
+
+.swap-link:hover {
+  color: var(--pink);
+}
+
+/* ---------- API / local generation mode ---------- */
+
+.gen-mode-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-top: 22px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 17px;
+  background: rgba(5, 6, 10, 0.38);
+}
+
+.gen-mode-switch button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  min-height: 58px;
+  padding: 8px 11px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--muted);
+  text-align: left;
+  transition: 0.18s ease;
+}
+
+.gen-mode-switch button:hover {
+  color: var(--text-soft);
+}
+
+.gen-mode-switch button.is-active {
+  border-color: rgba(255, 126, 182, 0.34);
+  background: linear-gradient(180deg, rgba(255, 126, 182, 0.15), rgba(255, 126, 182, 0.045));
+  color: #ffd4e5;
+  box-shadow: 0 8px 26px rgba(255, 79, 150, 0.08);
+}
+
+.gen-mode-switch button svg {
+  width: 19px;
+  height: 19px;
+  flex: 0 0 auto;
+}
+
+.gen-mode-switch button:nth-child(2).is-active {
+  border-color: rgba(118, 227, 255, 0.3);
+  background: linear-gradient(180deg, rgba(118, 227, 255, 0.13), rgba(118, 227, 255, 0.035));
+  color: #b7f0ff;
+  box-shadow: 0 8px 26px rgba(70, 191, 255, 0.08);
+}
+
+.gen-mode-switch button:nth-child(2).is-active svg {
+  fill: currentColor;
+  stroke: none;
+}
+
+.gen-mode-switch button span {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.gen-mode-switch button strong {
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.gen-mode-switch button small {
+  overflow: hidden;
+  color: var(--faint);
+  font-size: 9px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gen-mode-switch button.is-active small {
+  color: rgba(255, 212, 229, 0.58);
+}
+
+.gen-mode-switch button:nth-child(2).is-active small {
+  color: rgba(183, 240, 255, 0.58);
+}
+
+.local-source {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 16px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+}
+
+.local-source button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  min-height: 48px;
+  padding: 8px 9px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.025);
+  color: var(--muted);
+  text-align: left;
+  transition: 0.18s ease;
+}
+
+.local-source button:hover {
+  border-color: var(--line-strong);
+  color: var(--text-soft);
+}
+
+.local-source button.is-active {
+  border-color: rgba(118, 227, 255, 0.32);
+  background: rgba(118, 227, 255, 0.07);
+  color: #b7f0ff;
+}
+
+.local-source button strong {
+  font-size: 10.5px;
+  font-weight: 550;
+}
+
+.local-source button small {
+  color: var(--faint);
+  font-size: 8.5px;
+}
+
+.local-source button.is-active small {
+  color: rgba(183, 240, 255, 0.58);
+}
+
+.webgpu-block {
+  border-color: rgba(118, 227, 255, 0.16);
+}
+
+.webgpu-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.webgpu-head .comfy-eyebrow {
+  margin: 0 0 4px;
+}
+
+.webgpu-head strong {
+  color: var(--text-soft);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.webgpu-head .text-btn {
+  flex: 0 0 auto;
+  color: var(--cyan);
+}
+
+.webgpu-status-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 10px;
+  color: var(--faint);
+  font-family: var(--mono);
+  font-size: 9px;
+}
+
+.webgpu-block progress {
+  display: block;
+  width: 100%;
+  height: 6px;
+  margin-top: 6px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.08);
+  accent-color: var(--cyan);
+}
+
+.webgpu-block progress::-webkit-progress-bar {
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.webgpu-block progress::-webkit-progress-value {
+  border-radius: 99px;
+  background: linear-gradient(90deg, var(--cyan), var(--pink));
+}
+
+.webgpu-block progress::-moz-progress-bar {
+  border-radius: 99px;
+  background: linear-gradient(90deg, var(--cyan), var(--pink));
+}
+
+.size-presets button:disabled,
+.input-field input:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+html[data-theme="light"] .gen-mode-switch {
+  border-color: var(--line);
+  background: rgba(255, 255, 255, 0.48);
+}
+
+html[data-theme="light"] .gen-mode-switch button.is-active {
+  border-color: rgba(210, 75, 136, 0.38);
+  background: linear-gradient(180deg, rgba(210, 75, 136, 0.1), rgba(210, 75, 136, 0.03));
+  color: var(--pink-hot);
+}
+
+html[data-theme="light"] .gen-mode-switch button:nth-child(2).is-active {
+  border-color: rgba(22, 137, 168, 0.32);
+  background: linear-gradient(180deg, rgba(22, 137, 168, 0.1), rgba(22, 137, 168, 0.03));
+  color: #116a80;
+}
+
+html[data-theme="light"] .local-source button,
+html[data-theme="light"] .local-source button.is-active {
+  border-color: var(--line);
+  background: rgba(255, 255, 255, 0.55);
+  color: var(--muted);
+}
+
+html[data-theme="light"] .local-source button.is-active {
+  border-color: rgba(22, 137, 168, 0.32);
+  background: rgba(22, 137, 168, 0.07);
+  color: #116a80;
+}
+
+html[data-theme="light"] .local-source button small {
+  color: var(--faint);
+}
+
+html[data-theme="light"] .webgpu-block progress {
+  background: rgba(55, 40, 60, 0.12);
+}
+
+html[data-theme="light"] .webgpu-block progress::-webkit-progress-bar {
+  background: rgba(55, 40, 60, 0.12);
+}
+
+@media (max-width: 480px) {
+  .gen-mode-switch button {
+    min-height: 54px;
+    padding: 7px 8px;
+  }
+
+  .gen-mode-switch button small {
+    display: none;
+  }
+
+  .local-source {
+    gap: 4px;
+  }
+
+  .local-source button {
+    padding: 7px 6px;
+  }
+
+  .local-source button strong {
+    font-size: 9.5px;
+  }
+}
+
+.field-note a,
+.micro-note a {
+  color: var(--pink);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.field-note a:hover,
+.micro-note a:hover {
+  color: var(--pink-hot);
+}
 </style>
 </head>
 <body>
@@ -3539,7 +3842,23 @@ html[data-theme="light"] .clipboard-helper {
         <p class="lede">在浏览器里运行，打开网址就能用。连接中转站、ComfyUI 或 A1111；画师串、预设、主题和图片都保存在这台设备里。</p>
       </div>
 
+      <div class="gen-mode-switch" id="genModeSwitch" role="tablist" aria-label="生成方式">
+        <button type="button" data-gen-mode="api" class="is-active" role="tab" aria-selected="true">
+          <svg><use href="#i-spark"/></svg>
+          <span><strong>API 生图</strong><small>中转站 / 云端渠道</small></span>
+        </button>
+        <button type="button" data-gen-mode="local" role="tab" aria-selected="false">
+          <svg><use href="#i-image"/></svg>
+          <span><strong>本地生图</strong><small>手机本机 / 电脑服务</small></span>
+        </button>
+      </div>
+
       <form id="generateForm" class="panel" novalidate>
+        <div class="local-source" id="localSource" role="tablist" aria-label="本地生图方式" hidden>
+          <button type="button" data-local-protocol="webgpu" class="is-active" role="tab" aria-selected="true"><strong>浏览器 WebGPU</strong><small>手机本机运行</small></button>
+          <button type="button" data-local-protocol="comfyui" role="tab" aria-selected="false"><strong>ComfyUI</strong><small>电脑 / 服务器</small></button>
+          <button type="button" data-local-protocol="a1111" role="tab" aria-selected="false"><strong>A1111 / Forge</strong><small>电脑 / 服务器</small></button>
+        </div>
         <div class="field-head">
           <label for="prompt">提示词</label>
           <div class="field-tools">
@@ -3651,6 +3970,20 @@ html[data-theme="light"] .clipboard-helper {
             <p id="comfyWorkflowStatus">标准工作流 · 7 个节点</p>
             <button class="text-btn" id="workflowBtn" type="button">编辑工作流</button>
           </div>
+        </div>
+
+        <div class="comfy-block webgpu-block" id="webgpuBlock" hidden>
+          <div class="webgpu-head">
+            <div>
+              <p class="eyebrow comfy-eyebrow"><span></span> LOCAL WEBGPU</p>
+              <strong>SD-Turbo · 512×512 · 在这台手机里运行</strong>
+            </div>
+            <button class="text-btn" id="webgpuLoadBtn" type="button">加载模型</button>
+          </div>
+          <p class="field-note">不调用任何生图 API；首次需要下载约 2.5GB 模型，之后缓存在本机。手机需支持 WebGPU，生成会占用较多内存并发热。</p>
+          <p class="field-note webgpu-links">模型下载：<a href="https://huggingface.co/stabilityai/sd-turbo" target="_blank" rel="noopener noreferrer">SD-Turbo 官方权重</a> · <a href="https://huggingface.co/schmuell/sd-turbo-ort-web" target="_blank" rel="noopener noreferrer">浏览器 ONNX 版</a> · <a href="https://github.com/lacerbi/web-txt2img" target="_blank" rel="noopener noreferrer">引擎源码</a></p>
+          <div class="webgpu-status-row"><span id="webgpuStatus">模型未加载</span><span id="webgpuPct">0%</span></div>
+          <progress id="webgpuProgress" max="100" value="0"></progress>
         </div>
 
         <div class="control-block">
@@ -3768,7 +4101,7 @@ html[data-theme="light"] .clipboard-helper {
 
   <footer class="site-footer">
     <span>0880 · 单文件生图工作台</span>
-    <span>设置与作品仅保存在本机浏览器</span>
+    <span><a href="api.html">对外 API 文档</a> · 设置与作品仅保存在本机浏览器</span>
   </footer>
 
   <dialog class="settings-dialog" id="settingsDialog" aria-labelledby="settingsTitle">
@@ -3780,34 +4113,36 @@ html[data-theme="light"] .clipboard-helper {
         </div>
         <button class="icon-btn" id="settingsClose" type="button" aria-label="关闭设置"><svg><use href="#i-close"/></svg></button>
       </div>
-      <p class="dialog-lede">URL 与 API Key 都是必填。没有额度或没有配置时不会发起生成。所有内容只保存在本机。</p>
+      <p class="dialog-lede" id="settingsLede">URL 与 API Key 都是必填。没有额度或没有配置时不会发起生成。所有内容只保存在本机。</p>
 
       <div class="protocol-tabs many" role="tablist" aria-label="接口协议">
-        <button type="button" data-protocol="novelai" class="is-active" role="tab" aria-selected="true"><strong>NovelAI 原生</strong><small>推荐</small></button>
-        <button type="button" data-protocol="openai" role="tab" aria-selected="false"><strong>OpenAI 兼容</strong><small>中转格式</small></button>
-        <button type="button" data-protocol="comfyui" role="tab" aria-selected="false"><strong>ComfyUI</strong><small>工作流</small></button>
-        <button type="button" data-protocol="a1111" role="tab" aria-selected="false"><strong>A1111 / Forge</strong><small>SD WebUI</small></button>
-        <button type="button" data-protocol="custom" role="tab" aria-selected="false"><strong>自定义 JSON</strong><small>任意渠道</small></button>
+        <button type="button" data-protocol="novelai" data-mode="api" class="is-active" role="tab" aria-selected="true"><strong>NovelAI 原生</strong><small>推荐</small></button>
+        <button type="button" data-protocol="openai" data-mode="api" role="tab" aria-selected="false"><strong>OpenAI 兼容</strong><small>中转格式</small></button>
+        <button type="button" data-protocol="custom" data-mode="api" role="tab" aria-selected="false"><strong>自定义 JSON</strong><small>任意渠道</small></button>
+        <button type="button" data-protocol="webgpu" data-mode="local" role="tab" aria-selected="false"><strong>本地 WebGPU</strong><small>SD-Turbo</small></button>
+        <button type="button" data-protocol="comfyui" data-mode="local" role="tab" aria-selected="false"><strong>ComfyUI</strong><small>工作流</small></button>
+        <button type="button" data-protocol="a1111" data-mode="local" role="tab" aria-selected="false"><strong>A1111 / Forge</strong><small>SD WebUI</small></button>
       </div>
 
-      <label class="input-field full">
-        <span>接口 URL <span class="required-mark">必填</span></span>
-        <input id="endpoint" type="url" inputmode="url" autocomplete="url" spellcheck="false" placeholder="https://your-relay.example.com">
+      <label class="input-field full" id="endpointField">
+        <span>接口 URL · 中转站网址 <span class="required-mark" id="endpointRequiredMark">必填</span></span>
+        <input id="endpoint" name="endpoint" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://your-relay.example.com">
       </label>
       <p class="field-note" id="endpointNote">根地址会自动补 <code>/ai/generate-image</code>；也可直接填完整接口。</p>
 
-      <label class="input-field full">
-        <span>API Key <span class="required-mark">必填</span></span>
+      <label class="input-field full" id="apiKeyField">
+        <span>API Key · 密钥 <span class="required-mark" id="apiKeyRequiredMark">必填</span></span>
         <span class="secret-wrap">
-          <input id="apiKey" type="password" autocomplete="off" spellcheck="false" placeholder="sk-... 或 pst-...">
+          <input id="apiKey" name="apiKey" type="password" autocomplete="off" spellcheck="false" placeholder="nai-... / sk-... / pst-...">
           <button class="mini-btn" id="toggleKey" type="button" aria-label="显示或隐藏密钥">
             <svg class="eye-on"><use href="#i-eye"/></svg><svg class="eye-off" hidden><use href="#i-eye-off"/></svg>
           </button>
         </span>
       </label>
       <p class="field-note" id="keyNote">必填；只保存在本机 localStorage，不会发送到任何 0880 服务器。</p>
+      <button class="text-btn swap-link" id="swapConnectionBtn" type="button">URL / API Key 看起来填反了？点这里交换</button>
 
-      <details class="fold settings-advanced">
+      <details class="fold settings-advanced" id="settingsAdvanced">
         <summary><span>高级连接选项</span><small>鉴权方式、额外请求头</small><svg><use href="#i-chevron"/></svg></summary>
         <div class="fold-body">
           <label class="input-field full"><span>鉴权方式</span>
@@ -3864,6 +4199,19 @@ html[data-theme="light"] .clipboard-helper {
             </div>
           </div>
           <p class="field-note">完整接口 URL 原样使用。响应自动识别 ZIP、图片、JSON 里的 <code>b64_json</code> / <code>images</code> / <code>data[].url</code> 等字段。</p>
+        </div>
+      </div>
+
+      <div class="comfy-settings" id="webgpuSettings" hidden>
+        <div class="comfy-settings-inner">
+          <p class="eyebrow comfy-eyebrow"><span></span> LOCAL WEBGPU</p>
+          <p class="field-note">浏览器内本地生图使用 SD-Turbo，固定 512×512，画风与细节明显弱于 NovelAI / SDXL。首次加载约 2.5GB，需要浏览器支持 WebGPU（新版 Chrome / Edge 最佳）。</p>
+          <p class="field-note">此模式不需要接口 URL、API Key，也不会消耗任何中转额度。</p>
+          <label class="input-field full"><span>模型下载地址 <small>高级，可换成你自己的 R2 / 镜像</small></span>
+            <input id="webgpuModelBase" type="url" inputmode="url" spellcheck="false" placeholder="https://huggingface.co/schmuell/sd-turbo-ort-web/resolve/main">
+          </label>
+          <p class="field-note">镜像目录需要保留 <code>unet/model.onnx</code>、<code>text_encoder/model.onnx</code>、<code>vae_decoder/model.onnx</code> 三个路径。词表仍会从 Hugging Face 的 CLIP tokenizer 加载。</p>
+          <p class="field-note">官方模型来源：<a href="https://huggingface.co/stabilityai/sd-turbo" target="_blank" rel="noopener noreferrer">stabilityai/sd-turbo</a>；浏览器 ONNX 转换版：<a href="https://huggingface.co/schmuell/sd-turbo-ort-web" target="_blank" rel="noopener noreferrer">schmuell/sd-turbo-ort-web</a>。</p>
         </div>
       </div>
 
@@ -3979,6 +4327,12 @@ const SVG_NS = 'http://www.w3.org/2000/svg';
 const SETTINGS_KEY = '0880.settings.v1';
 const DRAFT_KEY = '0880.draft.v1';
 const THEME_KEY = '0880.theme.v1';
+const API_PROTOCOLS = ['novelai', 'openai', 'custom'];
+const LOCAL_PROTOCOLS = ['webgpu', 'comfyui', 'a1111'];
+const LOCAL_ENGINE_URL = 'https://cdn.jsdelivr.net/npm/web-txt2img@0.3.1/dist/index.js';
+const LOCAL_ORT_WASM = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/';
+const LOCAL_MODEL_ID = 'sd-turbo';
+const DEFAULT_LOCAL_MODEL_BASE = 'https://huggingface.co/schmuell/sd-turbo-ort-web/resolve/main';
 const DB_NAME = '0880-studio';
 const DB_STORE = 'images';
 const DB_VERSION = 1;
@@ -4168,6 +4522,7 @@ const PROTOCOL_META = {
   comfyui: { label: 'ComfyUI', hint: 'ComfyUI 工作流' },
   a1111: { label: 'A1111 / Forge', hint: 'Stable Diffusion WebUI API' },
   custom: { label: '自定义 JSON', hint: '自定义请求体渠道' },
+  webgpu: { label: '本地 WebGPU', hint: '浏览器内 SD-Turbo 轻量生图' },
 };
 
 const $ = (selector, root = document) => root.querySelector(selector);
@@ -4181,6 +4536,9 @@ const el = {
   themeSun: $('.theme-sun', $('#themeBtn')),
   themeMoon: $('.theme-moon', $('#themeBtn')),
   settingsBtn: $('#settingsBtn'),
+  genModeTabs: $$('#genModeSwitch button'),
+  localSource: $('#localSource'),
+  localSourceTabs: $$('#localSource button'),
   form: $('#generateForm'),
   prompt: $('#prompt'),
   promptCount: $('#promptCount'),
@@ -4206,6 +4564,11 @@ const el = {
   comfyCheckpoint: $('#comfyCheckpoint'),
   comfyWorkflowStatus: $('#comfyWorkflowStatus'),
   workflowBtn: $('#workflowBtn'),
+  webgpuBlock: $('#webgpuBlock'),
+  webgpuLoadBtn: $('#webgpuLoadBtn'),
+  webgpuStatus: $('#webgpuStatus'),
+  webgpuPct: $('#webgpuPct'),
+  webgpuProgress: $('#webgpuProgress'),
   sizePresets: $('#sizePresets'),
   customWidth: $('#customWidth'),
   customHeight: $('#customHeight'),
@@ -4244,10 +4607,17 @@ const el = {
   settingsClose: $('#settingsClose'),
   settingsCancel: $('#settingsCancel'),
   clearSettingsBtn: $('#clearSettingsBtn'),
+  endpointField: $('#endpointField'),
+  endpointRequiredMark: $('#endpointRequiredMark'),
   endpoint: $('#endpoint'),
   endpointNote: $('#endpointNote'),
+  apiKeyField: $('#apiKeyField'),
+  apiKeyRequiredMark: $('#apiKeyRequiredMark'),
   apiKey: $('#apiKey'),
+  swapConnectionBtn: $('#swapConnectionBtn'),
   keyNote: $('#keyNote'),
+  settingsLede: $('#settingsLede'),
+  settingsAdvanced: $('#settingsAdvanced'),
   toggleKey: $('#toggleKey'),
   authStyle: $('#authStyle'),
   extraHeaders: $('#extraHeaders'),
@@ -4260,6 +4630,8 @@ const el = {
   customSettings: $('#customSettings'),
   customRequest: $('#customRequest'),
   resetCustomBtn: $('#resetCustomBtn'),
+  webgpuSettings: $('#webgpuSettings'),
+  webgpuModelBase: $('#webgpuModelBase'),
   protocolTabs: $$('.protocol-tabs button'),
 
   presetDialog: $('#presetDialog'),
@@ -4321,6 +4693,10 @@ const state = {
   busyTimer: null,
   dialogProtocol: 'novelai',
   activePresetId: 'none',
+  localEngine: null,
+  webgpuLoaded: false,
+  webgpuLoading: false,
+  webgpuLoadPromise: null,
   presetEditingId: null,
   applyingPreset: false,
   activeArtistId: '__manual__',
@@ -4338,6 +4714,7 @@ init();
 
 async function init() {
   bindEvents();
+  const repaired = repairSwappedConnection();
   persistSettings();
   applyTheme(getInitialTheme(), false);
   renderPresetSelect();
@@ -4349,6 +4726,9 @@ async function init() {
   updatePromptCount();
   updateFinalPrompt();
   await loadHistory();
+  if (repaired) {
+    window.setTimeout(() => toast('检测到 URL 与 API Key 可能填反，已自动交换并保存'), 500);
+  }
   if (!isConfigured()) {
     window.setTimeout(() => openSettings(true), 500);
   }
@@ -4375,6 +4755,13 @@ function bindEvents() {
   });
 
   el.themeBtn.addEventListener('click', toggleTheme);
+  el.genModeTabs.forEach((button) => {
+    button.addEventListener('click', () => switchGenerationMode(button.dataset.genMode));
+  });
+  el.localSourceTabs.forEach((button) => {
+    button.addEventListener('click', () => switchLocalProtocol(button.dataset.localProtocol));
+  });
+  el.webgpuLoadBtn.addEventListener('click', () => preloadWebGPUModel());
 
   el.exampleBtn.addEventListener('click', () => {
     el.prompt.value = EXAMPLE_PROMPT;
@@ -4535,6 +4922,13 @@ function bindEvents() {
     $('.eye-off', el.toggleKey).hidden = !show;
   });
 
+  el.swapConnectionBtn.addEventListener('click', () => {
+    const endpoint = el.endpoint.value;
+    el.endpoint.value = el.apiKey.value;
+    el.apiKey.value = endpoint;
+    toast('已交换 URL 和 API Key，请确认内容后再点“保存连接”');
+  });
+
   el.resetWorkflowBtn.addEventListener('click', () => {
     el.comfyWorkflow.value = DEFAULT_COMFY_WORKFLOW;
     updateComfyStatus(el.comfyWorkflow.value);
@@ -4607,7 +5001,10 @@ function bindEvents() {
 
 function loadSettings() {
   const defaults = {
+    mode: 'api',
     protocol: 'novelai',
+    lastApiProtocol: 'novelai',
+    lastLocalProtocol: 'webgpu',
     endpoint: '',
     apiKey: '',
     authStyle: 'bearer',
@@ -4616,6 +5013,7 @@ function loadSettings() {
     comfyWorkflow: DEFAULT_COMFY_WORKFLOW,
     a1111Checkpoint: '',
     customRequest: DEFAULT_CUSTOM_REQUEST,
+    webgpuModelBase: DEFAULT_LOCAL_MODEL_BASE,
     presets: BUILTIN_PRESETS.map((preset) => ({ ...preset })),
     artists: BUILTIN_ARTISTS.map((artist) => ({ ...artist })),
   };
@@ -4625,8 +5023,19 @@ function loadSettings() {
     const stored = JSON.parse(raw);
     if (!stored || typeof stored !== 'object') return defaults;
     const merged = { ...defaults, ...stored };
-    if (!['novelai', 'openai', 'comfyui', 'a1111', 'custom'].includes(merged.protocol)) {
+    if (!['novelai', 'openai', 'comfyui', 'a1111', 'custom', 'webgpu'].includes(merged.protocol)) {
       merged.protocol = 'novelai';
+    }
+    if (!['api', 'local'].includes(merged.mode)) {
+      merged.mode = ['comfyui', 'a1111', 'webgpu'].includes(merged.protocol) ? 'local' : 'api';
+    }
+    if (!API_PROTOCOLS.includes(merged.lastApiProtocol)) merged.lastApiProtocol = 'novelai';
+    if (!LOCAL_PROTOCOLS.includes(merged.lastLocalProtocol)) merged.lastLocalProtocol = 'webgpu';
+    if (merged.mode === 'api' && !API_PROTOCOLS.includes(merged.protocol)) {
+      merged.protocol = merged.lastApiProtocol;
+    }
+    if (merged.mode === 'local' && !LOCAL_PROTOCOLS.includes(merged.protocol)) {
+      merged.protocol = merged.lastLocalProtocol;
     }
     if (!['bearer', 'x-api-key', 'basic', 'none'].includes(merged.authStyle)) merged.authStyle = 'bearer';
     if (typeof merged.comfyWorkflow !== 'string' || !merged.comfyWorkflow.trim()) {
@@ -4636,6 +5045,9 @@ function loadSettings() {
       merged.customRequest = DEFAULT_CUSTOM_REQUEST;
     }
     if (typeof merged.a1111Checkpoint !== 'string') merged.a1111Checkpoint = '';
+    if (typeof merged.webgpuModelBase !== 'string' || !merged.webgpuModelBase.trim()) {
+      merged.webgpuModelBase = DEFAULT_LOCAL_MODEL_BASE;
+    }
     if (!Array.isArray(merged.presets) || merged.presets.length === 0) {
       merged.presets = BUILTIN_PRESETS.map((preset) => ({ ...preset }));
     } else {
@@ -4687,38 +5099,133 @@ function persistSettings() {
 }
 
 function isConfigured() {
+  if (state.settings.mode === 'local') {
+    if (state.settings.protocol === 'webgpu') return true;
+    return Boolean(state.settings.endpoint?.trim());
+  }
   return Boolean(state.settings.endpoint?.trim() && state.settings.apiKey?.trim());
 }
 
 function updateModeBadge() {
   const meta = PROTOCOL_META[state.settings.protocol] || PROTOCOL_META.novelai;
   const configured = isConfigured();
+  const local = state.settings.mode === 'local';
   el.modeText.textContent = meta.label;
   el.modeBadge.classList.toggle('is-connected', configured);
-  el.modeBadge.classList.toggle('is-comfy', state.settings.protocol === 'comfyui');
+  el.modeBadge.classList.toggle('is-comfy', local);
   el.modeBadge.title = configured
     ? `${meta.hint} · 已配置（点击修改）`
     : `${meta.hint} · 未配置（点击设置）`;
   if (el.emptySettingsBtn) {
     el.emptySettingsBtn.textContent = configured ? '开始写提示词' : '先连接接口';
   }
-  const hideModel = state.settings.protocol === 'comfyui' || state.settings.protocol === 'a1111';
-  el.modelBlock.hidden = hideModel;
-  el.comfyBlock.hidden = state.settings.protocol !== 'comfyui';
+  updateModeUI();
+}
+
+function updateModeUI() {
+  const mode = state.settings.mode;
+  const protocol = state.settings.protocol;
+  const isWebgpu = mode === 'local' && protocol === 'webgpu';
+  const isLocalComfy = mode === 'local' && protocol === 'comfyui';
+  const isLocalA1111 = mode === 'local' && protocol === 'a1111';
+
+  el.genModeTabs.forEach((button) => {
+    const active = button.dataset.genMode === mode;
+    button.classList.toggle('is-active', active);
+    button.setAttribute('aria-selected', active ? 'true' : 'false');
+  });
+  el.localSource.hidden = mode !== 'local';
+  el.localSourceTabs.forEach((button) => {
+    const active = button.dataset.localProtocol === protocol;
+    button.classList.toggle('is-active', active);
+    button.setAttribute('aria-selected', active ? 'true' : 'false');
+  });
+
+  el.modelBlock.hidden = mode === 'local';
+  el.comfyBlock.hidden = !isLocalComfy;
+  el.webgpuBlock.hidden = !isWebgpu;
+  if (isWebgpu) {
+    if (!('gpu' in navigator)) {
+      el.webgpuStatus.textContent = '当前浏览器不支持 WebGPU';
+      el.webgpuLoadBtn.disabled = true;
+      el.webgpuLoadBtn.textContent = '不可用';
+    } else {
+      updateWebgpuButton();
+    }
+  }
+
+  $$('button', el.sizePresets).forEach((button) => {
+    button.disabled = isWebgpu;
+  });
+  el.customWidth.disabled = isWebgpu;
+  el.customHeight.disabled = isWebgpu;
+  if (isWebgpu) {
+    el.customWidth.value = '512';
+    el.customHeight.value = '512';
+  }
+  updateSizeUI();
+
   const hint = el.generateHint.querySelector('span');
   if (hint) {
-    if (state.settings.protocol === 'comfyui') {
-      hint.textContent = 'ComfyUI 工作流与设置只保存在本机浏览器。';
-    } else if (state.settings.protocol === 'a1111') {
-      hint.textContent = 'A1111 / Forge 模式会请求 /sdapi/v1/txt2img。';
-    } else if (state.settings.protocol === 'custom') {
+    if (isWebgpu) {
+      hint.textContent = '本地 WebGPU：不调用任何 API，固定 512×512，首次下载约 2.5GB 模型。';
+    } else if (isLocalComfy) {
+      hint.textContent = '本地 ComfyUI：不走云端 API；URL 必填，Key 可留空。';
+    } else if (isLocalA1111) {
+      hint.textContent = '本地 A1111 / Forge：不走云端 API；URL 必填，Key 可留空。';
+    } else if (protocol === 'custom') {
       hint.textContent = '自定义渠道按你填写的 JSON 模板发送请求。';
-    } else if (state.settings.protocol === 'openai') {
+    } else if (protocol === 'openai') {
       hint.textContent = 'OpenAI 兼容模式会把负面提示词并入正向提示词。';
     } else {
       hint.textContent = 'API Key、URL 和所有预设只保存在本机浏览器。';
     }
   }
+}
+
+function switchGenerationMode(mode) {
+  if (!['api', 'local'].includes(mode) || mode === state.settings.mode) return;
+  const current = state.settings.protocol;
+  if (state.settings.mode === 'api' && API_PROTOCOLS.includes(current)) {
+    state.settings.lastApiProtocol = current;
+  }
+  if (state.settings.mode === 'local' && LOCAL_PROTOCOLS.includes(current)) {
+    state.settings.lastLocalProtocol = current;
+  }
+  state.settings.mode = mode;
+  if (mode === 'api') {
+    state.settings.protocol = API_PROTOCOLS.includes(state.settings.lastApiProtocol)
+      ? state.settings.lastApiProtocol
+      : 'novelai';
+  } else {
+    state.settings.protocol = LOCAL_PROTOCOLS.includes(state.settings.lastLocalProtocol)
+      ? state.settings.lastLocalProtocol
+      : 'webgpu';
+  }
+  persistSettings();
+  updateModeBadge();
+  if (state.settings.protocol === 'webgpu') preloadSizesForWebgpu();
+  scheduleDraft();
+}
+
+function switchLocalProtocol(protocol) {
+  if (state.settings.mode !== 'local' || !LOCAL_PROTOCOLS.includes(protocol)) return;
+  if (state.settings.protocol === protocol) return;
+  state.settings.protocol = protocol;
+  state.settings.lastLocalProtocol = protocol;
+  persistSettings();
+  updateModeBadge();
+  if (protocol === 'webgpu') preloadSizesForWebgpu();
+  else if (!state.settings.endpoint?.trim()) {
+    window.setTimeout(() => openSettings(true), 120);
+  }
+  scheduleDraft();
+}
+
+function preloadSizesForWebgpu() {
+  el.customWidth.value = '512';
+  el.customHeight.value = '512';
+  updateSizeUI();
 }
 
 function openSettings(focusEndpoint = false) {
@@ -4727,7 +5234,7 @@ function openSettings(focusEndpoint = false) {
     el.settingsDialog.showModal();
     syncBodyLock();
   }
-  if (focusEndpoint) window.setTimeout(() => el.endpoint.focus(), 80);
+  if (focusEndpoint && !el.endpointField.hidden) window.setTimeout(() => el.endpoint.focus(), 80);
 }
 
 function closeSettings() {
@@ -4740,12 +5247,16 @@ function fillSettingsForm() {
   setDialogProtocol(state.dialogProtocol);
   el.endpoint.value = state.settings.endpoint || '';
   el.apiKey.value = state.settings.apiKey || '';
-  el.authStyle.value = state.settings.authStyle || 'bearer';
+  el.authStyle.value =
+    state.settings.mode === 'local' && !state.settings.apiKey
+      ? 'none'
+      : state.settings.authStyle || 'bearer';
   el.extraHeaders.value = state.settings.extraHeaders || '';
   el.comfySettingsCheckpoint.value = state.settings.comfyCheckpoint || '';
   el.comfyWorkflow.value = state.settings.comfyWorkflow || DEFAULT_COMFY_WORKFLOW;
   el.a1111Checkpoint.value = state.settings.a1111Checkpoint || '';
   el.customRequest.value = state.settings.customRequest || DEFAULT_CUSTOM_REQUEST;
+  el.webgpuModelBase.value = state.settings.webgpuModelBase || DEFAULT_LOCAL_MODEL_BASE;
   el.apiKey.type = 'password';
   $('.eye-on', el.toggleKey).hidden = false;
   $('.eye-off', el.toggleKey).hidden = true;
@@ -4753,86 +5264,142 @@ function fillSettingsForm() {
 }
 
 function setDialogProtocol(protocol) {
-  state.dialogProtocol = ['novelai', 'openai', 'comfyui', 'a1111', 'custom'].includes(protocol)
+  const allowed = [...API_PROTOCOLS, ...LOCAL_PROTOCOLS];
+  state.dialogProtocol = allowed.includes(protocol)
     ? protocol
-    : 'novelai';
+    : state.settings.mode === 'local'
+      ? 'webgpu'
+      : 'novelai';
+  const mode = state.settings.mode;
+  const local = mode === 'local';
+  const isWebgpu = state.dialogProtocol === 'webgpu';
+
   el.protocolTabs.forEach((button) => {
+    button.hidden = button.dataset.mode !== mode;
     const active = button.dataset.protocol === state.dialogProtocol;
     button.classList.toggle('is-active', active);
     button.setAttribute('aria-selected', active ? 'true' : 'false');
   });
 
+  el.endpointField.hidden = isWebgpu;
+  el.endpointNote.hidden = isWebgpu;
+  el.apiKeyField.hidden = isWebgpu;
+  el.keyNote.hidden = isWebgpu;
+  el.settingsAdvanced.hidden = isWebgpu;
+  el.swapConnectionBtn.hidden = isWebgpu;
+  el.clearSettingsBtn.hidden = isWebgpu;
+  el.endpointRequiredMark.hidden = isWebgpu;
+  el.apiKeyRequiredMark.hidden = isWebgpu || local;
+
   el.comfySettings.hidden = state.dialogProtocol !== 'comfyui';
   el.a1111Settings.hidden = state.dialogProtocol !== 'a1111';
   el.customSettings.hidden = state.dialogProtocol !== 'custom';
+  el.webgpuSettings.hidden = !isWebgpu;
 
   if (state.dialogProtocol === 'novelai') {
+    el.settingsLede.textContent = 'URL 与 API Key 都是必填。所有内容只保存在本机。';
     el.endpointNote.innerHTML =
       '根地址会自动补 <code>/ai/generate-image</code>；也可直接填完整生图接口。';
     el.keyNote.textContent = '必填；只保存在本机 localStorage，不会发送到任何 0880 服务器。';
     el.endpoint.placeholder = 'https://your-relay.example.com';
   } else if (state.dialogProtocol === 'openai') {
+    el.settingsLede.textContent = 'URL 与 API Key 都是必填。所有内容只保存在本机。';
     el.endpointNote.innerHTML =
       '根地址会自动补 <code>/v1/images/generations</code>；接口路径不同则直接填完整 URL。';
     el.keyNote.textContent = '必填；只保存在本机 localStorage，不会发送到任何 0880 服务器。';
     el.endpoint.placeholder = 'https://your-relay.example.com/v1';
-  } else if (state.dialogProtocol === 'comfyui') {
-    el.endpointNote.innerHTML =
-      '填 ComfyUI 根地址，例如 <code>http://127.0.0.1:8188</code>；会请求 <code>/prompt</code>、<code>/history</code>、<code>/view</code>。';
-    el.keyNote.textContent =
-      '必填；本地 ComfyUI 无鉴权时填 local，并在“高级连接选项”选择“不加鉴权头”。';
-    el.endpoint.placeholder = 'http://127.0.0.1:8188';
-  } else if (state.dialogProtocol === 'a1111') {
-    el.endpointNote.innerHTML =
-      '填 WebUI 根地址，会自动补 <code>/sdapi/v1/txt2img</code>；也可直接填完整接口。';
-    el.keyNote.textContent =
-      '必填；本地 WebUI 无鉴权时填 local 并选“不加鉴权头”；Basic 鉴权时填 user:pass。';
-    el.endpoint.placeholder = 'http://127.0.0.1:7860';
-  } else {
+  } else if (state.dialogProtocol === 'custom') {
+    el.settingsLede.textContent = '自定义渠道：URL 与 API Key 都是必填。';
     el.endpointNote.innerHTML =
       '完整接口 URL 会原样使用，不会自动补路径。请求体在下方“自定义 JSON”里配置。';
     el.keyNote.textContent = '必填；只保存在本机 localStorage，不会发送到任何 0880 服务器。';
     el.endpoint.placeholder = 'https://your-provider.example.com/generate';
+  } else if (state.dialogProtocol === 'comfyui') {
+    el.settingsLede.textContent = '本地 ComfyUI：URL 必填，API Key 可留空。';
+    el.endpointNote.innerHTML =
+      '填 ComfyUI 根地址，例如 <code>http://192.168.1.10:8188</code>；手机访问电脑时不要填 127.0.0.1。' +
+      '如果当前页面是 GitHub Pages（https），浏览器会拦截 http:// 本地地址，需要本地 HTTPS（见 local-https）或 HTTPS 隧道。';
+    el.keyNote.textContent = '可留空；只有本地服务开启鉴权时才需要填写。留空时自动使用“不加鉴权头”。';
+    el.endpoint.placeholder = 'http://192.168.1.10:8188';
+  } else if (state.dialogProtocol === 'a1111') {
+    el.settingsLede.textContent = '本地 A1111 / Forge：URL 必填，API Key 可留空。';
+    el.endpointNote.innerHTML =
+      '填 WebUI 根地址，会自动补 <code>/sdapi/v1/txt2img</code>；手机访问电脑时用电脑局域网 IP。' +
+      'GitHub Pages（https）页面会拦截 http:// 本地地址，需要本地 HTTPS（见 local-https）或 HTTPS 隧道。';
+    el.keyNote.textContent = '可留空；只有 WebUI 开启鉴权时才需要填写（Basic 时填 user:pass）。';
+    el.endpoint.placeholder = 'http://192.168.1.10:7860';
+  } else {
+    el.settingsLede.textContent = '本地 WebGPU 不调用任何 API，不需要 URL 或 API Key。';
+    el.keyNote.textContent = '';
+    el.endpointNote.textContent = '';
   }
 }
 
 function saveSettingsFromDialog(event) {
   event.preventDefault();
-  const endpoint = el.endpoint.value.trim();
-  const apiKey = el.apiKey.value.trim();
+  const protocol = state.dialogProtocol;
+  const mode = state.settings.mode;
+  const local = mode === 'local';
+  const isWebgpu = protocol === 'webgpu';
+  let endpoint = el.endpoint.value.trim();
+  let apiKey = el.apiKey.value.trim();
+  let swapped = false;
 
-  if (!endpoint) {
-    toast('请填写接口 URL；URL 必填', 'error');
-    el.endpoint.focus();
-    return;
-  }
-  if (!isValidUrl(endpoint)) {
-    toast('接口 URL 格式不正确', 'error');
-    el.endpoint.focus();
-    return;
-  }
-  if (!apiKey) {
-    toast('请填写 API Key；没有 Key 不允许生成', 'error');
-    el.apiKey.focus();
-    return;
-  }
-  if (!isValidApiKey(apiKey)) {
-    toast('API Key 只能包含可见的 ASCII 字符，不能有空格、换行或中文', 'error');
-    el.apiKey.focus();
-    return;
+  if (!isWebgpu) {
+    const repaired = repairConnectionValues(endpoint, apiKey);
+    if (repaired) {
+      endpoint = repaired.endpoint;
+      apiKey = repaired.apiKey;
+      el.endpoint.value = endpoint;
+      el.apiKey.value = apiKey;
+      swapped = true;
+    }
+
+    if (!endpoint) {
+      toast('请填写接口 URL；本地渠道也需要本地服务地址', 'error');
+      el.endpoint.focus();
+      return;
+    }
+    if (looksLikeBareKey(endpoint)) {
+      toast('接口 URL 看起来像 API Key，不是网址。请填写类似 http://192.168.1.10:8188 的地址', 'error', 5200);
+      el.endpoint.focus();
+      return;
+    }
+    if (!isValidUrl(endpoint)) {
+      toast('接口 URL 格式不正确；需要类似 http://192.168.1.10:8188 的地址', 'error');
+      el.endpoint.focus();
+      return;
+    }
+    if (looksLikeHttpUrl(apiKey)) {
+      toast('API Key 看起来是网址，URL 和 Key 可能填反了', 'error', 5200);
+      el.apiKey.focus();
+      return;
+    }
+    if (apiKey && !isValidApiKey(apiKey)) {
+      toast('API Key 只能包含可见的 ASCII 字符，不能有空格、换行或中文', 'error');
+      el.apiKey.focus();
+      return;
+    }
+    if (!local && !apiKey) {
+      toast('API 生图必须填写 API Key', 'error');
+      el.apiKey.focus();
+      return;
+    }
   }
 
-  let extraHeaders;
-  try {
-    extraHeaders = parseExtraHeaders(el.extraHeaders.value);
-  } catch (error) {
-    toast(error.message, 'error');
-    el.extraHeaders.focus();
-    return;
+  let extraHeaders = {};
+  if (!isWebgpu) {
+    try {
+      extraHeaders = parseExtraHeaders(el.extraHeaders.value);
+    } catch (error) {
+      toast(error.message, 'error');
+      el.extraHeaders.focus();
+      return;
+    }
   }
 
   const comfyWorkflow = el.comfyWorkflow.value.trim();
-  if (state.dialogProtocol === 'comfyui') {
+  if (protocol === 'comfyui') {
     if (!el.comfySettingsCheckpoint.value.trim()) {
       toast('请填写 ComfyUI Checkpoint 名称', 'error');
       el.comfySettingsCheckpoint.focus();
@@ -4848,7 +5415,13 @@ function saveSettingsFromDialog(event) {
   }
 
   const customRequest = el.customRequest.value.trim() || DEFAULT_CUSTOM_REQUEST;
-  if (state.dialogProtocol === 'custom') {
+  const webgpuModelBase = el.webgpuModelBase.value.trim() || DEFAULT_LOCAL_MODEL_BASE;
+  if (protocol === 'webgpu' && !isValidUrl(webgpuModelBase)) {
+    toast('模型下载地址格式不正确，需要是 https:// 开头的完整地址', 'error');
+    el.webgpuModelBase.focus();
+    return;
+  }
+  if (protocol === 'custom') {
     try {
       parseCustomTemplate(customRequest);
     } catch (error) {
@@ -4858,24 +5431,36 @@ function saveSettingsFromDialog(event) {
     }
   }
 
-  state.settings = {
+  const next = {
     ...state.settings,
-    protocol: state.dialogProtocol,
-    endpoint,
-    apiKey,
-    authStyle: el.authStyle.value,
-    extraHeaders: el.extraHeaders.value.trim(),
+    mode,
+    protocol,
     comfyCheckpoint: el.comfySettingsCheckpoint.value.trim(),
     comfyWorkflow: comfyWorkflow || DEFAULT_COMFY_WORKFLOW,
     a1111Checkpoint: el.a1111Checkpoint.value.trim(),
     customRequest,
+    webgpuModelBase,
   };
+  if (mode === 'api') next.lastApiProtocol = protocol;
+  if (protocol === 'comfyui') next.lastLocalProtocol = 'comfyui';
+  else if (protocol === 'a1111') next.lastLocalProtocol = 'a1111';
+  else if (protocol === 'webgpu') next.lastLocalProtocol = 'webgpu';
+
+  if (!isWebgpu) {
+    next.endpoint = endpoint;
+    next.apiKey = apiKey;
+    next.authStyle = local && !apiKey ? 'none' : el.authStyle.value;
+    next.extraHeaders = el.extraHeaders.value.trim();
+  }
+
+  state.settings = next;
   persistSettings();
   updateModeBadge();
   updateComfyStatus();
   el.comfyCheckpoint.value = state.settings.comfyCheckpoint;
+  if (protocol === 'webgpu') preloadSizesForWebgpu();
   closeSettings();
-  toast('连接已保存；可以开始生成');
+  toast(swapped ? '检测到 URL 与 API Key 填反，已自动交换并保存' : '设置已保存');
 }
 
 function clearConnectionSettings() {
@@ -4900,11 +5485,73 @@ function isValidApiKey(value) {
   return /^[\x21-\x7e]+$/.test(String(value || ''));
 }
 
+function looksLikeHttpUrl(value) {
+  return /^https?:\/\//i.test(String(value || '').trim());
+}
+
+function looksLikeBareKey(value) {
+  const text = String(value || '').trim();
+  return (
+    text.length >= 12 &&
+    !text.includes('://') &&
+    !text.includes('/') &&
+    !text.includes('.') &&
+    !/\s/.test(text) &&
+    /^[A-Za-z0-9._-]+$/.test(text)
+  );
+}
+
+function keyFromBrokenEndpoint(value) {
+  const text = String(value || '').trim();
+  if (!text) return '';
+  try {
+    const url = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(text) ? text : `https://${text}`);
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') return '';
+    if (url.pathname && url.pathname !== '/' && url.pathname !== '') return '';
+    const host = url.hostname.replace(/^\[|\]$/g, '');
+    if (url.port || host.includes('.') || host === 'localhost' || host === '::1') return '';
+    return looksLikeBareKey(host) ? host : '';
+  } catch {
+    return '';
+  }
+}
+
+function repairConnectionValues(endpoint, apiKey) {
+  const e = String(endpoint || '').trim();
+  const k = String(apiKey || '').trim();
+  if (looksLikeBareKey(e) && looksLikeHttpUrl(k)) {
+    return { endpoint: k, apiKey: e };
+  }
+  const brokenKey = keyFromBrokenEndpoint(e);
+  if (brokenKey && looksLikeHttpUrl(k)) {
+    return { endpoint: k, apiKey: brokenKey };
+  }
+  return null;
+}
+
+function repairSwappedConnection() {
+  const fixed = repairConnectionValues(state.settings.endpoint, state.settings.apiKey);
+  if (!fixed) return false;
+  state.settings.endpoint = fixed.endpoint;
+  state.settings.apiKey = fixed.apiKey;
+  return true;
+}
+
 function isValidUrl(value) {
   try {
     const withScheme = /^[a-z][a-z0-9+.-]*:\/\//i.test(value) ? value : `https://${value}`;
     const url = new URL(withScheme);
-    return url.protocol === 'http:' || url.protocol === 'https:';
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') return false;
+    const host = url.hostname.replace(/^\[|\]$/g, '');
+    const local =
+      host === 'localhost' ||
+      host === '::1' ||
+      host.includes(':') ||
+      /^\d{1,3}(\.\d{1,3}){3}$/.test(host);
+    if (!local && !host.includes('.') && !url.port) {
+      return !looksLikeBareKey(host);
+    }
+    return true;
   } catch {
     return false;
   }
@@ -5456,6 +6103,15 @@ function updateRangeOutputs() {
 }
 
 function updateSizeUI() {
+  if (state.settings.mode === 'local' && state.settings.protocol === 'webgpu') {
+    $$('button', el.sizePresets).forEach((button) => {
+      button.classList.remove('is-active');
+      button.setAttribute('aria-checked', 'false');
+    });
+    el.sizeCustomNote.hidden = false;
+    el.sizeCustomText.textContent = '本地 WebGPU 固定 512 × 512';
+    return;
+  }
   const width = Number(el.customWidth.value);
   const height = Number(el.customHeight.value);
   let matched = null;
@@ -5552,15 +6208,45 @@ async function generate() {
   if (state.busy) return;
   hideError();
 
-  if (!isConfigured()) {
-    toast('URL 和 API Key 都是必填；没有配置不允许生成', 'error');
-    openSettings(true);
-    return;
-  }
-  if (!isValidApiKey(state.settings.apiKey)) {
-    toast('API Key 含有空格/换行或非 ASCII 字符，请重新填写', 'error');
-    openSettings(true);
-    return;
+  const mode = state.settings.mode;
+  const protocol = state.settings.protocol;
+  const local = mode === 'local';
+  const webgpu = local && protocol === 'webgpu';
+
+  if (!webgpu) {
+    if (!state.settings.endpoint?.trim()) {
+      toast('请填写接口 URL', 'error');
+      openSettings(true);
+      return;
+    }
+    if (!isValidUrl(state.settings.endpoint)) {
+      toast('接口 URL 不是有效网址，可能把 API Key 填进了 URL', 'error', 5200);
+      openSettings(true);
+      return;
+    }
+    if (local) {
+      if (state.settings.apiKey && (!isValidApiKey(state.settings.apiKey) || looksLikeHttpUrl(state.settings.apiKey))) {
+        toast('本地服务的 API Key 格式不正确；没有鉴权时请留空', 'error');
+        openSettings(true);
+        return;
+      }
+    } else {
+      if (!state.settings.apiKey?.trim()) {
+        toast('API 生图必须填写 API Key', 'error');
+        openSettings(true);
+        return;
+      }
+      if (!isValidApiKey(state.settings.apiKey)) {
+        toast('API Key 含有空格/换行或非 ASCII 字符，请重新填写', 'error');
+        openSettings(true);
+        return;
+      }
+      if (looksLikeHttpUrl(state.settings.apiKey)) {
+        toast('API Key 看起来是网址，URL 和 Key 可能填反了', 'error', 5200);
+        openSettings(true);
+        return;
+      }
+    }
   }
 
   const finalPrompt = getCombinedPrompt();
@@ -5574,8 +6260,7 @@ async function generate() {
     return;
   }
 
-  const protocol = state.settings.protocol;
-  if (protocol !== 'comfyui' && protocol !== 'a1111') {
+  if (mode === 'api') {
     const model = getModel();
     if (!model) {
       toast('请选择或填写模型 ID', 'error');
@@ -5588,37 +6273,47 @@ async function generate() {
     return;
   }
 
-  const width = Number(el.customWidth.value);
-  const height = Number(el.customHeight.value);
-  if (
-    !Number.isInteger(width) ||
-    !Number.isInteger(height) ||
-    width < 64 ||
-    height < 64 ||
-    width > 2048 ||
-    height > 2048 ||
-    width % 64 !== 0 ||
-    height % 64 !== 0
-  ) {
-    toast('画幅宽高需要是 64 的倍数（64–2048）', 'error');
-    el.customWidth.focus();
-    return;
+  let width;
+  let height;
+  if (webgpu) {
+    width = 512;
+    height = 512;
+  } else {
+    width = Number(el.customWidth.value);
+    height = Number(el.customHeight.value);
+    if (
+      !Number.isInteger(width) ||
+      !Number.isInteger(height) ||
+      width < 64 ||
+      height < 64 ||
+      width > 2048 ||
+      height > 2048 ||
+      width % 64 !== 0 ||
+      height % 64 !== 0
+    ) {
+      toast('画幅宽高需要是 64 的倍数（64–2048）', 'error');
+      el.customWidth.focus();
+      return;
+    }
   }
 
-  let extraHeaders;
-  try {
-    extraHeaders = parseExtraHeaders(state.settings.extraHeaders);
-  } catch (error) {
-    toast(error.message, 'error');
-    openSettings(false);
-    return;
+  let extraHeaders = {};
+  if (!webgpu) {
+    try {
+      extraHeaders = parseExtraHeaders(state.settings.extraHeaders);
+    } catch (error) {
+      toast(error.message, 'error');
+      openSettings(false);
+      return;
+    }
   }
 
   const form = {
+    mode,
     protocol,
-    endpoint: state.settings.endpoint,
-    apiKey: state.settings.apiKey,
-    authStyle: state.settings.authStyle,
+    endpoint: webgpu ? '' : state.settings.endpoint,
+    apiKey: webgpu ? '' : state.settings.apiKey || '',
+    authStyle: webgpu ? 'none' : state.settings.authStyle,
     extraHeaders,
     prompt: finalPrompt,
     userPrompt: el.prompt.value.trim(),
@@ -5626,8 +6321,9 @@ async function generate() {
     prefix: el.prefixInput.value.trim(),
     artist: el.artistInput.value.trim(),
     suffix: el.suffixInput.value.trim(),
-    model:
-      protocol === 'comfyui'
+    model: webgpu
+      ? 'SD-Turbo'
+      : protocol === 'comfyui'
         ? state.settings.comfyCheckpoint
         : protocol === 'a1111'
           ? state.settings.a1111Checkpoint || ''
@@ -5648,7 +6344,9 @@ async function generate() {
   startBusy(form.nSamples, width, height);
   try {
     let images;
-    if (protocol === 'comfyui') {
+    if (webgpu) {
+      images = await generateLocalWebGPU(form);
+    } else if (protocol === 'comfyui') {
       images = await generateComfyUI(form);
     } else {
       images = await generateDirect(form);
@@ -5662,6 +6360,137 @@ async function generate() {
     toast(message.title, 'error', 5200);
   } finally {
     stopBusy();
+  }
+}
+
+async function generateLocalWebGPU(form) {
+  if (!('gpu' in navigator)) {
+    throw new UserError(
+      '当前浏览器不支持 WebGPU',
+      '请使用新版 Chrome / Edge，并确认手机 GPU 支持 WebGPU。Safari 或旧 WebView 可能无法运行本地模型。',
+    );
+  }
+  const adapter = await navigator.gpu.requestAdapter().catch(() => null);
+  if (!adapter) {
+    throw new UserError('WebGPU 不可用', '浏览器没有拿到可用的 GPU 适配器，可能是机型/驱动不支持。');
+  }
+
+  const mod = await ensureLocalEngine();
+  const total = clamp(Number(form.nSamples) || 1, 1, 4);
+  const images = [];
+  for (let i = 0; i < total; i += 1) {
+    updateWebgpuProgress({ phase: 'denoising', message: `生成 ${i + 1} / ${total}`, pct: 0 }, i, total);
+    const result = await mod.generateImage({
+      model: LOCAL_MODEL_ID,
+      prompt: form.prompt,
+      width: 512,
+      height: 512,
+      seed: (form.seed + i) >>> 0,
+      onProgress: (event) => updateWebgpuProgress(event, i, total),
+    });
+    if (!result || !result.ok) {
+      throw new UserError('本地 WebGPU 生成失败', result?.message || result?.reason || '未知错误');
+    }
+    images.push(await makeImageFromBlob(result.blob, 512, 512));
+  }
+  el.webgpuStatus.textContent = '生成完成';
+  el.webgpuPct.textContent = '100%';
+  el.webgpuProgress.value = 100;
+  return images;
+}
+
+async function preloadWebGPUModel() {
+  if (state.webgpuLoaded || state.webgpuLoading) return;
+  try {
+    await ensureLocalEngine();
+    toast('本地模型已加载，可以开始生成');
+  } catch (error) {
+    toast(error.message || '本地模型加载失败', 'error', 6000);
+    el.webgpuStatus.textContent = error.message || '加载失败';
+    showError(error.message || '本地模型加载失败', error.detail || '');
+  }
+}
+
+async function ensureLocalEngine() {
+  if (state.webgpuLoaded && state.localEngine) return state.localEngine;
+  if (state.webgpuLoadPromise) return state.webgpuLoadPromise;
+
+  state.webgpuLoading = true;
+  updateWebgpuButton();
+  state.webgpuLoadPromise = (async () => {
+    try {
+      if (!state.localEngine) {
+        state.localEngine = await import(LOCAL_ENGINE_URL);
+      }
+      const mod = state.localEngine;
+      updateWebgpuProgress({ phase: 'loading', message: '下载/加载 SD-Turbo 模型…', pct: 0 });
+      const result = await mod.loadModel(LOCAL_MODEL_ID, {
+        backendPreference: ['webgpu'],
+        wasmPaths: LOCAL_ORT_WASM,
+        modelBaseUrl: state.settings.webgpuModelBase || DEFAULT_LOCAL_MODEL_BASE,
+        onProgress: (event) => updateWebgpuProgress(event),
+      });
+      if (!result || !result.ok) {
+        throw new UserError(
+          '本地模型加载失败',
+          result?.message || result?.reason || '请确认浏览器支持 WebGPU，并检查网络能否访问 Hugging Face。',
+        );
+      }
+      state.webgpuLoaded = true;
+      el.webgpuStatus.textContent = '模型已加载，可以生成';
+      el.webgpuPct.textContent = '100%';
+      el.webgpuProgress.value = 100;
+      updateWebgpuButton();
+      return mod;
+    } catch (error) {
+      state.webgpuLoaded = false;
+      if (error instanceof UserError) throw error;
+      throw new UserError(
+        '本地模型加载失败',
+        `${error.message || error}。可能是 CDN/模型下载被拦截、浏览器不支持 WebGPU，或内存不足。`,
+      );
+    } finally {
+      state.webgpuLoading = false;
+      state.webgpuLoadPromise = null;
+      updateWebgpuButton();
+    }
+  })();
+  return state.webgpuLoadPromise;
+}
+
+function updateWebgpuProgress(event = {}, index = 0, total = 1) {
+  const pct = Number.isFinite(event.pct) ? clamp(event.pct, 0, 100) : null;
+  const phaseLabels = {
+    loading: '加载模型',
+    tokenizing: '分词',
+    encoding: '文本编码',
+    denoising: '扩散中',
+    decoding: '解码图片',
+    complete: '完成',
+  };
+  let label = event.message || phaseLabels[event.phase] || '本地生成中';
+  if (total > 1 && Number.isFinite(pct)) {
+    const overall = Math.round(((index + pct / 100) / total) * 100);
+    el.webgpuPct.textContent = `${overall}%`;
+    el.webgpuProgress.value = overall;
+  } else if (pct !== null) {
+    el.webgpuPct.textContent = `${Math.round(pct)}%`;
+    el.webgpuProgress.value = pct;
+  }
+  el.webgpuStatus.textContent = label;
+}
+
+function updateWebgpuButton() {
+  if (!el.webgpuLoadBtn) return;
+  if (state.webgpuLoaded) {
+    el.webgpuLoadBtn.disabled = true;
+    el.webgpuLoadBtn.textContent = '模型已加载';
+  } else if (state.webgpuLoading) {
+    el.webgpuLoadBtn.disabled = true;
+    el.webgpuLoadBtn.textContent = '加载中…';
+  } else {
+    el.webgpuLoadBtn.disabled = false;
+    el.webgpuLoadBtn.textContent = '加载模型';
   }
 }
 
@@ -5679,6 +6508,14 @@ function formatGenerationError(error, form) {
     return { title: '请求超时', detail: '接口太久没有返回，请稍后重试。' };
   }
   if (error instanceof TypeError || error.name === 'TypeError') {
+    if (form?.protocol === 'webgpu') {
+      return {
+        title: '本地模型资源加载失败',
+        detail:
+          '本地 WebGPU 模式仍需要联网加载 Transformers.js、ONNX Runtime 和模型文件（随后缓存在本机）。' +
+          '请检查网络能否访问 cdn.jsdelivr.net 和 huggingface.co，以及浏览器是否支持 WebGPU。',
+      };
+    }
     const pageOrigin = location.protocol === 'file:' ? 'null（file:// 本地文件）' : location.origin;
     let target = null;
     try {
@@ -5891,12 +6728,14 @@ function buildCustomBody(form) {
 
 function buildHeaders(form) {
   const headers = { Accept: 'application/json, application/zip, image/*' };
-  if (form.authStyle === 'x-api-key') {
-    headers['x-api-key'] = form.apiKey;
-  } else if (form.authStyle === 'basic') {
-    headers.Authorization = `Basic ${btoa(form.apiKey)}`;
-  } else if (form.authStyle !== 'none') {
-    headers.Authorization = `Bearer ${form.apiKey}`;
+  if (form.apiKey) {
+    if (form.authStyle === 'x-api-key') {
+      headers['x-api-key'] = form.apiKey;
+    } else if (form.authStyle === 'basic') {
+      headers.Authorization = `Basic ${btoa(form.apiKey)}`;
+    } else if (form.authStyle !== 'none') {
+      headers.Authorization = `Bearer ${form.apiKey}`;
+    }
   }
   Object.assign(headers, form.extraHeaders || {});
   return headers;
@@ -6858,6 +7697,7 @@ function makeDot() {
 
 function shortModel(model) {
   const value = String(model || '');
+  if (/^sd-turbo$/i.test(value)) return 'SD-Turbo';
   if (value.includes('4-5')) return 'NAI V4.5';
   if (value.includes('5')) return 'NAI V5';
   if (value.includes('4')) return 'NAI V4';
@@ -6956,6 +7796,7 @@ function protocolLabel(protocol) {
     comfyui: 'ComfyUI',
     a1111: 'A1111 / Forge',
     custom: '自定义 JSON',
+    webgpu: '本地 WebGPU',
   };
   return map[protocol] || 'NovelAI 原生';
 }
