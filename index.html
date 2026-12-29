@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
-  <!-- 0880 single-file build · 2026-12-29T15:09:41.165Z -->
+  <!-- 0880 single-file build · 2026-12-29T15:17:05.088Z -->
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#08090d">
@@ -3776,6 +3776,56 @@ html[data-theme="light"] .webgpu-block progress::-webkit-progress-bar {
 .micro-note a:hover {
   color: var(--pink-hot);
 }
+
+.mode-bar {
+  width: min(1420px, 100%);
+  margin: 0 auto;
+  padding: 16px clamp(16px, 4vw, 48px) 0;
+}
+
+.mode-bar-inner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  max-width: 620px;
+  margin: 0 auto;
+}
+
+.mode-bar-label {
+  flex: 0 0 auto;
+  color: var(--faint);
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  white-space: nowrap;
+}
+
+.mode-bar .gen-mode-switch {
+  flex: 1;
+  max-width: 560px;
+  margin-top: 0;
+}
+
+@media (max-width: 760px) {
+  .mode-bar {
+    padding: 12px 14px 0;
+  }
+
+  .mode-bar-inner {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .mode-bar-label {
+    padding-left: 2px;
+  }
+
+  .mode-bar .gen-mode-switch {
+    max-width: none;
+  }
+}
 </style>
 </head>
 <body>
@@ -3834,14 +3884,9 @@ html[data-theme="light"] .webgpu-block progress::-webkit-progress-bar {
     </div>
   </header>
 
-  <main class="layout">
-    <section class="composer" aria-labelledby="heroTitle">
-      <div class="intro">
-        <p class="eyebrow"><span></span> NOVELAI · COMFYUI · A1111 / MOBILE FIRST</p>
-        <h1 id="heroTitle">把灵感，<br><em>画成画面。</em></h1>
-        <p class="lede">在浏览器里运行，打开网址就能用。连接中转站、ComfyUI 或 A1111；画师串、预设、主题和图片都保存在这台设备里。</p>
-      </div>
-
+  <div class="mode-bar">
+    <div class="mode-bar-inner">
+      <span class="mode-bar-label">生成方式</span>
       <div class="gen-mode-switch" id="genModeSwitch" role="tablist" aria-label="生成方式">
         <button type="button" data-gen-mode="api" class="is-active" role="tab" aria-selected="true">
           <svg><use href="#i-spark"/></svg>
@@ -3851,6 +3896,16 @@ html[data-theme="light"] .webgpu-block progress::-webkit-progress-bar {
           <svg><use href="#i-image"/></svg>
           <span><strong>本地生图</strong><small>手机本机 / 电脑服务</small></span>
         </button>
+      </div>
+    </div>
+  </div>
+
+  <main class="layout">
+    <section class="composer" aria-labelledby="heroTitle">
+      <div class="intro">
+        <p class="eyebrow"><span></span> NOVELAI · COMFYUI · A1111 / MOBILE FIRST</p>
+        <h1 id="heroTitle">把灵感，<br><em>画成画面。</em></h1>
+        <p class="lede">在浏览器里运行，打开网址就能用。连接中转站、ComfyUI 或 A1111；画师串、预设、主题和图片都保存在这台设备里。</p>
       </div>
 
       <form id="generateForm" class="panel" novalidate>
@@ -4101,7 +4156,7 @@ html[data-theme="light"] .webgpu-block progress::-webkit-progress-bar {
 
   <footer class="site-footer">
     <span>0880 · 单文件生图工作台</span>
-    <span><a href="api.html">对外 API 文档</a> · 设置与作品仅保存在本机浏览器</span>
+    <span>设置与作品仅保存在本机浏览器</span>
   </footer>
 
   <dialog class="settings-dialog" id="settingsDialog" aria-labelledby="settingsTitle">
