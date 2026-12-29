@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
-  <!-- 0880 single-file build · 2026-12-29T14:19:41.724Z -->
+  <!-- 0880 single-file build · 2026-12-29T14:25:16.454Z -->
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#08090d">
@@ -4816,6 +4816,11 @@ function saveSettingsFromDialog(event) {
     el.apiKey.focus();
     return;
   }
+  if (!isValidApiKey(apiKey)) {
+    toast('API Key 只能包含可见的 ASCII 字符，不能有空格、换行或中文', 'error');
+    el.apiKey.focus();
+    return;
+  }
 
   let extraHeaders;
   try {
@@ -4889,6 +4894,10 @@ function clearConnectionSettings() {
   el.extraHeaders.value = '';
   updateModeBadge();
   toast('已清除连接配置；没有 URL / API Key 时禁止生成');
+}
+
+function isValidApiKey(value) {
+  return /^[\x21-\x7e]+$/.test(String(value || ''));
 }
 
 function isValidUrl(value) {
@@ -5548,6 +5557,11 @@ async function generate() {
     openSettings(true);
     return;
   }
+  if (!isValidApiKey(state.settings.apiKey)) {
+    toast('API Key 含有空格/换行或非 ASCII 字符，请重新填写', 'error');
+    openSettings(true);
+    return;
+  }
 
   const finalPrompt = getCombinedPrompt();
   if (!finalPrompt) {
@@ -5699,6 +5713,25 @@ function formatGenerationError(error, form) {
           'ComfyUI / WebUI 如果运行在电脑上，请填电脑的局域网 IP，并确认手机与电脑在同一网络。',
       };
     }
+    const extraNames = form?.extraHeaders ? Object.keys(form.extraHeaders) : [];
+    if (form?.authStyle === 'x-api-key') {
+      return {
+        title: '鉴权方式可能被 CORS 拦截',
+        detail:
+          `${diagnostics}\n当前鉴权方式会发送 x-api-key 请求头。很多中转只允许 Authorization，` +
+          '浏览器预检会失败。请把“鉴权方式”改为 Authorization: Bearer 再试；' +
+          '如果中转确实要求 x-api-key，需要在服务端把 x-api-key 加入 Access-Control-Allow-Headers。',
+      };
+    }
+    if (extraNames.length > 0) {
+      return {
+        title: '额外请求头可能被 CORS 拦截',
+        detail:
+          `${diagnostics}\n当前额外请求头：${extraNames.join(', ')}。` +
+          '这些字段必须出现在中转的 Access-Control-Allow-Headers 里，否则 OPTIONS 预检会失败。' +
+          '请先清空额外请求头再试。',
+      };
+    }
     return {
       title: '浏览器无法连接接口（大概率是 CORS）',
       detail:
@@ -5706,7 +5739,8 @@ function formatGenerationError(error, form) {
         `Access-Control-Allow-Origin: ${location.protocol === 'file:' ? '*' : location.origin}\n` +
         'Access-Control-Allow-Headers: Authorization, Content-Type, x-api-key\n' +
         'Access-Control-Allow-Methods: POST, GET, OPTIONS\n' +
-        '并确保 OPTIONS 预检返回 200/204。API Key 错误通常会返回 401，不会直接变成这个提示。',
+        '并确保 OPTIONS 预检返回 200/204。API Key 错误通常会返回 401，不会直接变成这个提示。\n' +
+        '默认鉴权方式是 Bearer；如果调过鉴权方式，先改回 Bearer，并清空额外请求头。',
     };
   }
   return { title: error.message || '生成失败', detail: '' };
@@ -5747,7 +5781,6 @@ async function generateDirect(form) {
       headers: { ...headers, 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
       mode: 'cors',
-      cache: 'no-store',
     },
     ['novelai', 'a1111'].includes(form.protocol) ? 210000 : 180000,
   );
@@ -5959,7 +5992,6 @@ async function generateComfyUI(form) {
       headers: { ...headers, 'Content-Type': 'application/json' },
       body: JSON.stringify({ prompt: workflow, client_id: clientId }),
       mode: 'cors',
-      cache: 'no-store',
     },
     60000,
   );
@@ -5983,13 +6015,12 @@ async function generateComfyUI(form) {
   while (Date.now() < deadline) {
     await sleep(1200);
     const historyResponse = await fetchWithTimeout(
-      `${base}/history/${encodeURIComponent(promptId)}`,
+      `${base}/history/${encodeURIComponent(promptId)}?_=${Date.now()}`,
       {
         method: 'GET',
         headers,
         mode: 'cors',
-        cache: 'no-store',
-      },
+        },
       30000,
       [404],
     );
@@ -6035,7 +6066,7 @@ async function fetchComfyImage(base, output, headers, form) {
   try {
     const response = await fetchWithTimeout(
       view.toString(),
-      { method: 'GET', headers, mode: 'cors', cache: 'no-store' },
+      { method: 'GET', headers, mode: 'cors' },
       60000,
     );
     const blob = await response.blob();
