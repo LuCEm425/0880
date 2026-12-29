@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
-  <!-- 0880 single-file build · 2026-12-24T17:26:11.778Z -->
+  <!-- 0880 single-file build · 2026-12-29T14:19:41.724Z -->
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#08090d">
@@ -1032,6 +1032,7 @@ svg {
   font-size: 10.5px;
   line-height: 1.6;
   overflow-wrap: anywhere;
+  white-space: pre-line;
 }
 
 .generate-btn {
@@ -5642,7 +5643,7 @@ async function generate() {
   } catch (error) {
     stopBusy();
     removeSkeletons();
-    const message = formatGenerationError(error);
+    const message = formatGenerationError(error, form);
     showError(message.title, message.detail);
     toast(message.title, 'error', 5200);
   } finally {
@@ -5650,7 +5651,7 @@ async function generate() {
   }
 }
 
-function formatGenerationError(error) {
+function formatGenerationError(error, form) {
   if (error instanceof HttpError) {
     return { title: error.message, detail: error.detail };
   }
@@ -5663,14 +5664,57 @@ function formatGenerationError(error) {
   if (error.name === 'AbortError') {
     return { title: '请求超时', detail: '接口太久没有返回，请稍后重试。' };
   }
-  if (error instanceof TypeError) {
+  if (error instanceof TypeError || error.name === 'TypeError') {
+    const pageOrigin = location.protocol === 'file:' ? 'null（file:// 本地文件）' : location.origin;
+    let target = null;
+    try {
+      target = new URL(normalizeEndpoint(form?.endpoint || '', form?.protocol || 'novelai'));
+    } catch {
+      // URL 会在保存时校验，这里只做诊断展示
+    }
+    const targetOrigin = target ? target.origin : form?.endpoint || '（未填写）';
+    const diagnostics = `页面 Origin：${pageOrigin}\n接口：${targetOrigin}\n浏览器没有收到任何 HTTP 响应。`;
+
+    if (location.protocol === 'file:') {
+      return {
+        title: '本地文件打开时无法跨域请求',
+        detail:
+          `${diagnostics}\n当前页面是 file://，浏览器发送的 Origin 是 null。` +
+          '请改用 GitHub Pages 地址打开，或让接口允许 Access-Control-Allow-Origin: null 或 *。',
+      };
+    }
+    if (location.protocol === 'https:' && target?.protocol === 'http:') {
+      return {
+        title: 'HTTPS 页面无法请求 HTTP 接口',
+        detail:
+          `${diagnostics}\n这是浏览器拦截的“混合内容”（Mixed Content），不是 Key 的问题。` +
+          '请把接口换成 HTTPS，或用一个 HTTPS 代理（如 Cloudflare Worker）转发。',
+      };
+    }
+    if (form && ['comfyui', 'a1111'].includes(form.protocol) && target && isLoopbackHost(target.hostname)) {
+      return {
+        title: '手机无法访问 127.0.0.1',
+        detail:
+          `${diagnostics}\n127.0.0.1 / localhost 在手机上指向手机本身。` +
+          'ComfyUI / WebUI 如果运行在电脑上，请填电脑的局域网 IP，并确认手机与电脑在同一网络。',
+      };
+    }
     return {
-      title: '浏览器无法连接接口',
+      title: '浏览器无法连接接口（大概率是 CORS）',
       detail:
-        '可能是 CORS 限制、URL 不可达，或本地 HTML 的 Origin 为 null。中转站需要允许当前页面的 Origin（或 *）。',
+        `${diagnostics}\n请让接口允许当前页面跨域：\n` +
+        `Access-Control-Allow-Origin: ${location.protocol === 'file:' ? '*' : location.origin}\n` +
+        'Access-Control-Allow-Headers: Authorization, Content-Type, x-api-key\n' +
+        'Access-Control-Allow-Methods: POST, GET, OPTIONS\n' +
+        '并确保 OPTIONS 预检返回 200/204。API Key 错误通常会返回 401，不会直接变成这个提示。',
     };
   }
   return { title: error.message || '生成失败', detail: '' };
+}
+
+function isLoopbackHost(hostname) {
+  const host = String(hostname || '').toLowerCase().replace(/^\[|\]$/g, '');
+  return host === 'localhost' || host === '127.0.0.1' || host === '::1' || host === '0.0.0.0';
 }
 
 async function generateDirect(form) {
